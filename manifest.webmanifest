@@ -1,0 +1,17 @@
+{
+  "name": "El Huevo Dorado — Chispa, Bichi y Pepita",
+  "short_name": "Huevo Dorado",
+  "description": "Aventura vista desde arriba por la Mendoza del 2189: Chispa, Bichi y Pepita, y los recuerdos de Don Tito en 2144.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#120a1f",
+  "theme_color": "#120a1f",
+  "lang": "es-AR",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

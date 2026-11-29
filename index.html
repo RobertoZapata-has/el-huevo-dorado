@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>El Huevo Dorado</title>
+<meta name="theme-color" content="#120a1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="a/luckiest-guy.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Luckiest Guy';src:url(a/luckiest-guy.woff2) format('woff2');font-display:block}
+@font-face{font-family:Archivo;src:url(a/archivo-700.woff2) format('woff2');font-weight:400 700;font-display:block}
+@font-face{font-family:Archivo;src:url(a/archivo-800.woff2) format('woff2');font-weight:800;font-display:block}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#120a1f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#game{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.hidden{display:none!important}
+#bInstall{position:fixed;left:16px;bottom:16px;z-index:10;font:400 20px 'Luckiest Guy',Impact,sans-serif;color:#fff;background:#7b3fa8;border:3px solid #1a0d2e;border-radius:12px;padding:10px 16px;box-shadow:3px 3px 0 #1a0d2e;letter-spacing:.5px;cursor:pointer}
+#rotate{position:fixed;inset:0;z-index:30;background:#120a1f;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:'Luckiest Guy',Impact,sans-serif;text-align:center;padding:24px}
+#rotate .ph{width:60px;height:100px;border:5px solid #fff;border-radius:12px;animation:rot 1.8s ease-in-out infinite}
+#rotate h2{margin:0;font-size:34px;font-weight:400;color:#ffd84a}
+#rotate p{margin:0;font:700 17px Archivo,Arial,sans-serif;opacity:.85}
+@keyframes rot{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){#rotate .ph{animation:none}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<button id="bInstall" class="hidden">INSTALAR EN EL CEL</button>
+<div id="rotate" class="hidden"><div class="ph"></div><h2>GIRÁ EL CEL</h2><p>El Huevo Dorado se juega con el cel acostado.</p></div>
+<script src="lib/phaser.min.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script>
+{
+  const start = () => { const s = document.createElement('script'); s.src = 'js/game.js'; document.body.appendChild(s); };
+  const f = document.fonts ? Promise.all([document.fonts.load('40px "Luckiest Guy"'), document.fonts.load('700 20px Archivo'), document.fonts.load('italic 700 20px Archivo')]) : Promise.resolve();
+  Promise.race([f, new Promise(r => setTimeout(r, 2500))]).then(start, start);
+}
+</script>
+</body>
+</html>
