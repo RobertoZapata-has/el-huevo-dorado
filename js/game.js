@@ -390,6 +390,12 @@ function cond(w, scene) {
   if (w.startsWith('!')) return !SAVE.F[w.slice(1)];
   return !!SAVE.F[w];
 }
+// base en diagonal: altura de la línea de apoyo en la x de Chispa
+function baseAt(bl, x) {
+  if (x <= bl[0][0]) return bl[0][1];
+  for (let i = 1; i < bl.length; i++) if (x <= bl[i][0]) { const [x0, y0] = bl[i - 1], [x1, y1] = bl[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); }
+  return bl[bl.length - 1][1];
+}
 const inRect = (x, y, r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3];
 // las salidas pegadas al borde se agrandan un poco hacia adentro (el personaje no llega a tocar el borde)
 const edgeR = r => [r[0] >= GW - 20 ? r[0] - 24 : r[0], r[1], r[2] <= 20 ? r[2] + 24 : r[2], r[3]];
@@ -404,7 +410,8 @@ class Room extends Phaser.Scene {
     this.bugs = []; this.boss = null; this.crystal = null; this.toldHeavy = false; this.items = []; this.npcs = []; this.blocks = [];
     SAVE.room = this.key; store();
     this.add.image(0, 0, R.bg).setOrigin(0).setScale(ASSETS[R.bg].s).setDepth(-10);
-    for (const o of R.occ) this.add.image(o.x, o.y, o.k).setOrigin(0).setScale(ASSETS[R.bg].s).setDepth(o.base);
+    // recortes que tapan a Chispa: base fija, base en diagonal (bl) o copa que se hace transparente (fade)
+    this.occs = R.occ.map(o => ({ ...o, img: this.add.image(o.x, o.y, o.k).setOrigin(0).setScale(ASSETS[R.bg].s).setDepth(o.base) }));
     this.zg = this.add.graphics().setDepth(18000);
     const [sx, sy] = this.at || R.spawn;
     this.P = { x: sx, y: sy, fx: 0, fy: 1, dir: this.dirIn === 'izq' ? 'der' : (this.dirIn || 'abajo'), flip: this.dirIn === 'izq', shootT: 0, hurtT: 0, inv: 0, poseT: 0, pose: -1, pushT: 0, poseTex: null };
@@ -914,6 +921,14 @@ class Room extends Phaser.Scene {
     if (!this.leaving || P.pose !== 3 || P.poseT < 5) s.setScale(ASSETS[s.texture.key].s * kP);
     s.setPosition(P.x, P.y).setDepth(P.y); this.pSh.setPosition(P.x, P.y).setDepth(P.y - 1).setScale(0.62 * kP, 0.62 * kP);
     s.setAlpha(P.inv > 0 ? (Math.floor(time / 80) % 2 ? 0.35 : 1) : 1);
+    // --- recortes: profundidad según dónde está Chispa y copas transparentes ---
+    for (const o of this.occs) {
+      if (o.bl) o.img.setDepth(baseAt(o.bl, P.x));
+      if (o.fade) {
+        const behind = P.y < o.base && P.y > o.top && P.x > o.x && P.x < o.x + o.w;
+        o.img.alpha += ((behind ? 0.45 : 1) - o.img.alpha) * Math.min(1, dt * 8);
+      }
+    }
     // --- Bichi sigue a Chispa ---
     const B = this.B, kB = sizeAt(R, B.y), tgt = this.trail.length > 12 ? this.trail[this.trail.length - 12] : [P.x - 60 * kP, P.y + 8];
     if (riding) { B.x = P.x; B.y = P.y; this.bS.setVisible(false); this.bSh.setVisible(false); }
@@ -1072,7 +1087,7 @@ class Recuerdo extends Phaser.Scene {
   init(d) { this.intro = d.intro; }
   create() {
     const a = ASSETS.tormenta, sc = GW / a.w; this.bgH = a.h * sc;
-    this.bgs = [0, 1].map(i => this.add.image(0, 0, 'tormenta').setOrigin(0).setScale(sc).setFlipY(i === 1).setDepth(-10));
+    this.bgs = [0, 1].map(() => this.add.image(0, 0, 'tormenta').setOrigin(0).setScale(sc).setDepth(-10)); // la imagen empalma sola arriba con abajo
     this.scroll = 0;
     if (this.renderer.type === Phaser.WEBGL) {
       try { const cm = this.cameras.main.postFX.addColorMatrix(); cm.sepia(); cm.brightness(1.3, true); cm.saturate(0.35, true); this.cameras.main.postFX.addVignette(0.5, 0.5, 0.98, 0.3); } catch (e) {}
@@ -1102,8 +1117,9 @@ class Recuerdo extends Phaser.Scene {
   }
   spawnHail() {
     const big = Math.random() < 0.25, tex = big ? 'fx-granizo-g' : 'fx-granizo';
-    const x = rnd(40, GW - 40), sp = this.add.image(x, -40, tex).setScale(ASSETS[tex].s * (big ? 0.9 : 0.8)).setDepth(450);
-    this.hail.push({ x, y: -40, vx: rnd(-60, 60), vy: rnd(250, 360), hp: big ? 2 : 1, r: big ? 26 : 16, sp });
+    const x = rnd(60, GW - 60), sp = this.add.image(x, -60, tex).setScale(ASSETS[tex].s * (big ? 1.7 : 1.5)).setDepth(450);
+    const gl = this.add.image(x, -60, 'glow').setBlendMode(Phaser.BlendModes.ADD).setScale(big ? 1.1 : 0.8).setAlpha(0.75).setDepth(449);
+    this.hail.push({ x, y: -60, vx: rnd(-40, 40), vy: rnd(170, 250), hp: big ? 2 : 1, r: big ? 40 : 27, sp, gl });
   }
   pop(x, y) {
     const e = this.add.sprite(x, y, 'fx-explota').setScale(ASSETS['fx-explota'].s * 0.9).setDepth(600).play('explota');
@@ -1124,9 +1140,8 @@ class Recuerdo extends Phaser.Scene {
     if (this.paused) return;
     this.dlg.update(dt, ctl);
     // fondo con viñedos (dos copias, una espejada, para que empalmen)
-    this.scroll = (this.scroll + dt * 150) % (this.bgH * 2);
-    this.bgs[0].y = this.scroll - this.bgH * 2 + GH; this.bgs[1].y = this.scroll - this.bgH + GH;
-    if (this.bgs[0].y > GH) this.bgs[0].y -= this.bgH * 2;
+    this.scroll = (this.scroll + dt * 150) % this.bgH;
+    this.bgs[0].y = this.scroll + GH - this.bgH; this.bgs[1].y = this.bgs[0].y - this.bgH;
     // avioneta de Tito
     if (!this.dlg.active) {
       P.x = Phaser.Math.Clamp(P.x + ctl.vx * 470 * dt, 70, GW - 70); P.y = Phaser.Math.Clamp(P.y + ctl.vy * 470 * dt, 220, GH - 60);
@@ -1160,7 +1175,7 @@ class Recuerdo extends Phaser.Scene {
     for (const r of this.rockets) {
       r.y -= 820 * dt; r.sp.setPosition(r.x, r.y);
       for (const f of this.foes) if (!f.dead && dist(r.x, r.y, f.x, f.y) < f.r) { r.dead = true; f.hp--; SFX.hit(); if (f.hp <= 0) this.down(f); break; }
-      if (!r.dead) for (const h of this.hail) if (dist(r.x, r.y, h.x, h.y) < h.r + 10) { r.dead = true; h.hp--; if (h.hp <= 0) { h.dead = true; SFX.hielo(); this.flash(h.x, h.y); } break; }
+      if (!r.dead) for (const h of this.hail) if (!h.dead && dist(r.x, r.y, h.x, h.y) < h.r + 20) { r.dead = true; h.hp--; if (h.hp <= 0) { h.dead = true; SFX.hielo(); this.flash(h.x, h.y); } break; }
       if (r.y < -60) r.dead = true;
       if (r.dead) r.sp.destroy();
     }
@@ -1180,10 +1195,11 @@ class Recuerdo extends Phaser.Scene {
     this.foes = this.foes.filter(f => !(f.dead && !f.sp.active));
     // granizo
     for (const h of this.hail) {
-      if (h.dead) { h.sp.destroy(); continue; }
+      if (h.dead) { h.sp.destroy(); h.gl.destroy(); continue; }
       h.x += h.vx * dt; h.y += h.vy * dt; h.sp.setPosition(h.x, h.y).setAngle(h.sp.angle + dt * 90);
-      if (dist(h.x, h.y, P.x, P.y) < h.r + 32) { h.dead = true; h.sp.destroy(); this.hitPlayer(); this.flash(h.x, h.y); }
-      if (h.y > GH + 50) { h.dead = true; h.sp.destroy(); }
+      h.gl.setPosition(h.x, h.y).setAlpha(0.6 + Math.sin(time / 120 + h.x) * 0.15);
+      if (dist(h.x, h.y, P.x, P.y) < h.r * 0.55 + 26) { h.dead = true; h.sp.destroy(); h.gl.destroy(); this.hitPlayer(); this.flash(h.x, h.y); }
+      if (h.y > GH + 70) { h.dead = true; h.sp.destroy(); h.gl.destroy(); }
     }
     this.hail = this.hail.filter(h => !h.dead);
     // HUD
