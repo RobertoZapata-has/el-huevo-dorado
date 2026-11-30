@@ -1,5 +1,5 @@
 /* El Huevo Dorado — service worker: el juego funciona sin conexión */
-const CACHE = 'huevo-dorado-v5';
+const CACHE = 'huevo-dorado-v6';
 const FILES = [
  "./",
  "index.html",
@@ -133,8 +133,6 @@ const FILES = [
  "a/occ-bodega-0.webp",
  "a/occ-calle-0.webp",
  "a/occ-calle-1.webp",
- "a/occ-calle-10.webp",
- "a/occ-calle-11.webp",
  "a/occ-calle-2.webp",
  "a/occ-calle-3.webp",
  "a/occ-calle-4.webp",
@@ -142,7 +140,6 @@ const FILES = [
  "a/occ-calle-6.webp",
  "a/occ-calle-7.webp",
  "a/occ-calle-8.webp",
- "a/occ-calle-9.webp",
  "a/occ-compuerta-0.webp",
  "a/occ-esquina-0.webp",
  "a/occ-esquina-1.webp",
@@ -150,8 +147,6 @@ const FILES = [
  "a/occ-esquina-11.webp",
  "a/occ-esquina-12.webp",
  "a/occ-esquina-13.webp",
- "a/occ-esquina-14.webp",
- "a/occ-esquina-15.webp",
  "a/occ-esquina-2.webp",
  "a/occ-esquina-3.webp",
  "a/occ-esquina-4.webp",
@@ -165,11 +160,6 @@ const FILES = [
  "a/occ-hangar-2.webp",
  "a/occ-hangar-3.webp",
  "a/occ-hangar-4.webp",
- "a/occ-hangar-5.webp",
- "a/occ-hangar-6.webp",
- "a/occ-hangar-7.webp",
- "a/occ-hangar-8.webp",
- "a/occ-hangar-9.webp",
  "a/occ-lago-0.webp",
  "a/occ-lago-1.webp",
  "a/occ-lago-2.webp",

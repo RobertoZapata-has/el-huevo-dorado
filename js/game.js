@@ -926,7 +926,7 @@ class Room extends Phaser.Scene {
     for (const o of this.occs) {
       if (o.bl) o.img.setDepth(baseAt(o.bl, P.x));
       if (o.fade) {
-        const behind = P.y < o.base && P.y > o.top && P.x > o.x && P.x < o.x + o.w;
+        const kk = sizeAt(R, P.y), behind = P.y - 140 * kk < o.top + o.h && P.y > o.top && P.x + 25 > o.x && P.x - 25 < o.x + o.w;
         o.img.alpha += ((behind ? 0.45 : 1) - o.img.alpha) * Math.min(1, dt * 8);
       }
     }
