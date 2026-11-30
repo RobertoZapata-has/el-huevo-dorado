@@ -1,5 +1,5 @@
 /* El Huevo Dorado — service worker: el juego funciona sin conexión */
-const CACHE = 'huevo-dorado-v4';
+const CACHE = 'huevo-dorado-v5';
 const FILES = [
  "./",
  "index.html",

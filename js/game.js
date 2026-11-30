@@ -71,7 +71,7 @@ class Controls {
     this.any = true;
     if (p.y < 64 && p.x > GW - 90) { this.menu = true; return; }
     for (const b of this.btn) if (dist(p.x, p.y, b.x, b.y) < b.r + 18) { this[b.id] = true; this.held[p.id] = b.id; return; }
-    if (!this.joy && (dist(p.x, p.y, this.base.x, this.base.y) < 200 || (p.x < GW * 0.4 && p.y > GH * 0.4))) { this.joy = { id: p.id, x: p.x, y: p.y }; }
+    if (this.opts.stick !== false && !this.joy && (dist(p.x, p.y, this.base.x, this.base.y) < 200 || (p.x < GW * 0.4 && p.y > GH * 0.4))) { this.joy = { id: p.id, x: p.x, y: p.y }; }
   }
   move(p) { if (this.joy && p.id === this.joy.id) { this.joy.x = p.x; this.joy.y = p.y; } }
   up(p) { if (this.joy && p.id === this.joy.id) this.joy = null; delete this.held[p.id]; }
@@ -105,6 +105,7 @@ class Controls {
     const show = this.touch || this.opts.alwaysShow;
     this.labels.forEach(t => t.setVisible(show && !this.hidden).setAlpha(0.85));
     if (!show || this.hidden) return;
+    if (this.opts.stick === false) return;
     const B = this.base, kn = this.joy && this.knob ? this.knob : [B.x, B.y];
     g.fillStyle(0x1a0d2e, this.joy ? 0.32 : 0.2); g.fillCircle(B.x, B.y, B.r + 10);
     g.lineStyle(3, 0xffffff, this.joy ? 0.5 : 0.28); g.strokeCircle(B.x, B.y, B.r + 10);
@@ -1099,14 +1100,24 @@ class Recuerdo extends Phaser.Scene {
     this.teS = this.add.image(this.te.x, this.te.y, 'avioneta').setScale(av.s * 0.7).setTint(0x9fc4ff).setDepth(499);
     this.shadow = this.add.image(0, 0, 'avioneta').setScale(av.s * 0.82).setTint(0x000000).setAlpha(0.22).setDepth(-5);
     this.rockets = []; this.foes = []; this.hail = []; this.t = 0; this.spawnT = 1.5; this.hailT = 1; this.done = false; this.started = false;
-    this.ctl = new Controls(this, { act: false });
+    this.ctl = new Controls(this, { act: false, bichi: false, stick: false });
     this.hud = new Hud(this, { ammo: false });
     this.dlg = new Dialog(this);
     this.bar = this.add.graphics().setDepth(19000);
+    // en el vuelo se maneja arrastrando el dedo en cualquier parte: el avión sigue al dedo
+    this.drag = null; this.power = 0; this.pups = [];
+    this.input.on('pointerdown', p => { if (p.x > GW - 110 && p.y < 110) return; this.drag = { id: p.id, px: p.x, py: p.y }; });
+    this.input.on('pointermove', p => {
+      const d = this.drag; if (!d || d.id !== p.id || this.dlg.active) return;
+      const P = this.pl; P.x = Phaser.Math.Clamp(P.x + (p.x - d.px) * 1.35, 70, GW - 70); P.y = Phaser.Math.Clamp(P.y + (p.y - d.py) * 1.35, 200, GH - 60);
+      P.tilt = Phaser.Math.Clamp((p.x - d.px) * 0.8, -16, 16); d.px = p.x; d.py = p.y;
+    });
+    this.input.on('pointerup', p => { if (this.drag && this.drag.id === p.id) this.drag = null; });
+    this.hint = this.add.text(GW / 2, GH - 120, '☝ Arrastrá el dedo para volar', { fontFamily: FONT_T, fontSize: 30, color: '#fff', stroke: INK, strokeThickness: 7 }).setOrigin(0.5).setDepth(19002).setAlpha(0);
     this.barTxt = this.add.text(GW / 2, 30, 'TORMENTA', { fontFamily: FONT_T, fontSize: 24, color: '#fff', stroke: INK, strokeThickness: 6 }).setOrigin(0.5).setDepth(19001);
     this.cameras.main.fadeIn(900, 255, 242, 176);
     playMusic('tito');
-    const go = () => { this.started = true; this.hud.toast('¡Que no caiga granizo en las viñas!', 360, 1800); };
+    const go = () => { this.started = true; this.hud.toast('¡Que no caiga granizo en las viñas!', 360, 1800); this.hint.setAlpha(1); this.tweens.add({ targets: this.hint, alpha: 0, delay: 3500, duration: 800 }); };
     if (this.intro) this.time.delayedCall(700, () => this.dlg.show(DLG.rec1Intro, go)); else this.time.delayedCall(400, go);
   }
   spawnFoe() {
@@ -1144,11 +1155,12 @@ class Recuerdo extends Phaser.Scene {
     this.bgs[0].y = this.scroll + GH - this.bgH; this.bgs[1].y = this.bgs[0].y - this.bgH;
     // avioneta de Tito
     if (!this.dlg.active) {
-      P.x = Phaser.Math.Clamp(P.x + ctl.vx * 470 * dt, 70, GW - 70); P.y = Phaser.Math.Clamp(P.y + ctl.vy * 470 * dt, 220, GH - 60);
+      P.x = Phaser.Math.Clamp(P.x + ctl.vx * 820 * dt, 70, GW - 70); P.y = Phaser.Math.Clamp(P.y + ctl.vy * 820 * dt, 200, GH - 60);
+      if (ctl.vx) P.tilt = ctl.vx * 14;
     }
-    P.inv -= dt;
-    this.plS.setPosition(P.x, P.y).setAngle(ctl.vx * 14).setAlpha(P.inv > 0 ? (Math.floor(time / 90) % 2 ? 0.35 : 1) : 1);
-    this.shadow.setPosition(P.x + 40, P.y + 60).setAngle(ctl.vx * 14);
+    P.inv -= dt; P.tilt = (P.tilt || 0) * Math.max(0, 1 - dt * 6);
+    this.plS.setPosition(P.x, P.y).setAngle(P.tilt).setAlpha(P.inv > 0 ? (Math.floor(time / 90) % 2 ? 0.35 : 1) : 1);
+    this.shadow.setPosition(P.x + 40, P.y + 60).setAngle(P.tilt);
     // Teresa vuela al lado
     const tx = P.x + (P.x > GW / 2 ? -230 : 230), ty = P.y - 90 + Math.sin(time / 600) * 30;
     this.te.x += (tx - this.te.x) * dt * 1.6; this.te.y += (ty - this.te.y) * dt * 1.6;
@@ -1157,8 +1169,19 @@ class Recuerdo extends Phaser.Scene {
       this.t += dt;
       // cohetes automáticos
       P.cd -= dt; this.te.cd -= dt;
-      if (P.cd <= 0) { P.cd = 0.2; P.side *= -1; this.rocket(P.x + P.side * 40, P.y - 30); if (P.side > 0) SFX.cohete(); }
-      if (this.te.cd <= 0) { this.te.cd = 0.55; this.rocket(this.te.x, this.te.y - 30); }
+      this.power -= dt;
+      if (P.cd <= 0) {
+        P.cd = 0.15; SFX.cohete();
+        this.rocket(P.x - 40, P.y - 30); this.rocket(P.x + 40, P.y - 30);
+        if (this.power > 0) { this.rocket(P.x - 50, P.y - 20, -300); this.rocket(P.x + 50, P.y - 20, 300); this.rocket(P.x, P.y - 50, 0, true); }
+      }
+      if (this.te.cd <= 0) { this.te.cd = 0.4; this.rocket(this.te.x, this.te.y - 30); }
+      for (const u of this.pups) {
+        u.y += 140 * dt; u.sp.setPosition(u.x, u.y).setAngle(u.sp.angle + dt * 120); u.gl.setPosition(u.x, u.y);
+        if (dist(u.x, u.y, P.x, P.y) < 70) { u.dead = true; this.power = 7; SFX.fig(); this.hud.toast('¡Cohetes dorados!', 300, 1300); }
+        if (u.dead || u.y > GH + 40) { u.dead = true; u.sp.destroy(); u.gl.destroy(); }
+      }
+      this.pups = this.pups.filter(u => !u.dead);
       if (this.t < STORM) {
         this.spawnT -= dt; if (this.spawnT <= 0) { this.spawnFoe(); this.spawnT = Math.max(0.45, 1.3 - this.t / 70); }
         this.hailT -= dt; if (this.hailT <= 0) { this.spawnHail(); this.hailT = Math.max(0.28, 0.75 - this.t / 120); }
@@ -1173,10 +1196,10 @@ class Recuerdo extends Phaser.Scene {
     }
     // cohetes
     for (const r of this.rockets) {
-      r.y -= 820 * dt; r.sp.setPosition(r.x, r.y);
+      r.y -= 900 * dt; r.x += (r.vx || 0) * dt; r.sp.setPosition(r.x, r.y);
       for (const f of this.foes) if (!f.dead && dist(r.x, r.y, f.x, f.y) < f.r) { r.dead = true; f.hp--; SFX.hit(); if (f.hp <= 0) this.down(f); break; }
       if (!r.dead) for (const h of this.hail) if (!h.dead && dist(r.x, r.y, h.x, h.y) < h.r + 20) { r.dead = true; h.hp--; if (h.hp <= 0) { h.dead = true; SFX.hielo(); this.flash(h.x, h.y); } break; }
-      if (r.y < -60) r.dead = true;
+      if (r.y < -60 || r.x < -40 || r.x > GW + 40) r.dead = true;
       if (r.dead) r.sp.destroy();
     }
     this.rockets = this.rockets.filter(r => !r.dead);
@@ -1207,11 +1230,20 @@ class Recuerdo extends Phaser.Scene {
     const g = this.bar; g.clear(); const k = Phaser.Math.Clamp(1 - this.t / STORM, 0, 1);
     g.fillStyle(0x1a0d2e, 0.8); g.fillRoundedRect(GW / 2 - 204, 50, 408, 20, 10); g.fillStyle(0x9b6bff, 1); g.fillRoundedRect(GW / 2 - 200, 54, 400 * k, 12, 6);
   }
-  rocket(x, y) { const sp = this.add.sprite(x, y, 'fx-cohete').setScale(ASSETS['fx-cohete'].s * 0.8).setDepth(420).play('cohete'); this.rockets.push({ x, y, sp }); }
+  rocket(x, y, vx = 0, gold = false) {
+    const sp = this.add.sprite(x, y, 'fx-cohete').setScale(ASSETS['fx-cohete'].s * 0.8).setDepth(420).play('cohete').setAngle(Math.atan2(vx, 900) * 57.3);
+    if (this.power > 0) sp.setTint(0xffd84a);
+    this.rockets.push({ x, y, vx, sp });
+  }
   flash(x, y) { const f = this.add.image(x, y, 'fx-destello').setScale(ASSETS['fx-destello'].s).setDepth(610); this.tweens.add({ targets: f, scale: 0.05, alpha: 0, duration: 350, onComplete: () => f.destroy() }); }
   down(f) {
     // no se lastima: se marea con el frío y cae girando, achicándose
     f.dead = true; SFX.hielo(); this.pop(f.x, f.y);
+    if (Math.random() < 0.14 && this.power <= 0 && !this.pups.length) {
+      const sp = this.add.image(f.x, f.y, 'fx-cohete').setScale(ASSETS['fx-cohete'].s * 1.6).setTint(0xffd84a).setDepth(460);
+      const gl = this.add.image(f.x, f.y, 'glow').setBlendMode(Phaser.BlendModes.ADD).setScale(1.2).setDepth(459);
+      this.pups.push({ x: f.x, y: f.y, sp, gl });
+    }
     this.tweens.add({ targets: f.sp, angle: 540, scale: f.sp.scale * 0.25, alpha: 0, y: f.y + 120, duration: 900, onComplete: () => f.sp.destroy() });
   }
 }
